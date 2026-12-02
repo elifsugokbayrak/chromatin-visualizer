@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chromatin Remodeling Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, polished teaching instrument (PhET-style): few controls, clear cause and effect.
+   IDEA: a fluorescence microscope stage beside a lab notebook of observations.
+   PICTURE: a live 3D chromatin fiber (dark stage) that folds, opens and slides.
+   COLOUR and TYPE: deep violet header and stage; coral DNA, lavender histones, one colour per mark; IBM Plex.
+   LAYOUT: hero band, stage + controls, readouts + observation notebook, then tabs for physics and sources. */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe6dd,#1c1117);--card:light-dark(#fbf7f3,#26171f);--bg2:light-dark(#f6efe8,#2e1d26);
+--ink:light-dark(#351e28,#efe6dd);--mut:light-dark(#6e5862,#c9b8bf);--line:light-dark(#e2d5cb,#43303a);
+--hero:#012f49;--stage:#011a29;--pink:#f9d8e1;--wine:#56071d;--sky:#acbdcf;--cream:#efe6dd;--plum:#351e28;
+--dna:#ff7a66;--prom:#ffd85a;--hist:#acbdcf;--lys:#5b8def;--ac:#2ec4b6;--k4:#f2c14e;--k9:#e056a0;--hp1:#9b7bff;--tf:#7bd389;--pol:#6cb4ff;--rna:#ff5d8f;--remod:#ff9f1c;--tfiid:#ffd98a;
+--acc:light-dark(#56071d,#f9d8e1);--up:light-dark(#0b4f78,#acbdcf);--down:light-dark(#56071d,#f9d8e1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(26px,2.8vw,36px);line-height:1.12;margin:0 0 10px;font-weight:600;text-wrap:balance;max-width:40ch}
+h2{font-size:20px;margin:0 0 12px;font-weight:600}
+h3{font-size:16px;margin:0 0 6px;font-weight:600}
+.hero{background:var(--hero);color:#efe6dd;padding-bottom:clamp(24px,3vw,36px);background-image:radial-gradient(ellipse at 88% 0%,rgba(249,216,225,.16),transparent 55%),radial-gradient(ellipse at 0% 100%,rgba(86,7,29,.55),transparent 55%)}
+.names{margin:0 0 14px;font-size:18px;font-weight:500;color:var(--pink)}
+.lede{margin:0;max-width:70ch;color:#d6dde5}
+.how{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0;padding:0;list-style:none}
+.how li{display:flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px 7px 10px;font-size:15px;border:1px solid}
+.how li i{width:10px;height:10px;border-radius:50%;flex:none}
+.how b{font-weight:600}
+.how .s1{background:var(--pink);border-color:var(--pink);color:var(--plum)}.how .s1 i{background:var(--wine)}
+.how .s2{background:var(--sky);border-color:var(--sky);color:#012f49}.how .s2 i{background:#012f49}
+.how .s3{background:var(--cream);border-color:var(--cream);color:var(--plum)}.how .s3 i{background:var(--plum)}
+.how .s4{background:var(--wine);border-color:#8a2340;color:var(--pink)}.how .s4 i{background:var(--pink)}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+.lab>div:first-child{position:sticky;top:12px}
+.stagewrap{position:relative;background:var(--stage);border-radius:16px;overflow:hidden;height:clamp(380px,62vh,660px);box-shadow:0 12px 32px -14px rgba(1,47,73,.55)}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+.ov{position:absolute;display:flex;gap:6px;flex-wrap:wrap}
+.ov.tr{top:10px;right:10px;justify-content:flex-end}.ov.tl{top:10px;left:10px;right:290px}
+.pill{background:rgba(1,26,41,.82);color:#efe6dd;border:1px solid #1f4a63;border-radius:999px;padding:6px 12px;font-size:13px;line-height:1.3}
+.ovb{background:rgba(1,26,41,.82);color:#efe6dd;border:1px solid #2b5a75;border-radius:8px;padding:0 10px;height:34px;font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer}
+.ovb:hover{border-color:var(--sky)}.ovb.reset{background:var(--pink);color:var(--wine);border-color:var(--pink);font-weight:600}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#info{position:absolute;left:10px;bottom:10px;max-width:min(330px,calc(100% - 20px));background:rgba(1,26,41,.92);color:#efe6dd;border:1px solid #1f4a63;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;display:none}
+#info b{color:#fff}
+.hint{position:absolute;right:10px;bottom:10px;color:#8b90a0;font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 2px 0;font-size:13px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+aside.controls{display:flex;flex-direction:column;gap:14px}
+.grp{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.grp h3{font-size:15px;margin-bottom:4px}
+.grp p{margin:0 0 4px;font-size:13px;color:var(--mut)}
+.act{--c:var(--mut);display:grid;grid-template-columns:14px minmax(0,1fr);gap:2px 10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:10px;padding:9px 11px;margin-top:7px;cursor:pointer;font:inherit;min-height:44px;transition:border-color .15s,background .15s}
+.act:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--bg2))}
+.act .dot{grid-row:span 2;background:var(--c)}
+.act b{font-weight:600;font-size:15px}
+.act small{color:var(--mut);font-size:13px;line-height:1.3}
+.act[aria-disabled=true]{opacity:.45;cursor:wait}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.chipbtn{flex:1 1 auto;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:9px;min-height:42px;padding:0 10px;font:500 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+.chipbtn:hover{border-color:var(--acc)}
+.bigreset{width:100%;min-height:48px;border-radius:12px;border:0;background:var(--wine);color:var(--pink);font:600 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.bigreset:hover{background:#6e0c28}
+.results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;margin-top:20px;align-items:start}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--card)}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.meter:last-of-type{border-bottom:0}
+.meter .lab2{font-size:14px}
+.meter .val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;text-align:right}
+.bar{grid-column:1/3;height:9px;border-radius:5px;background:light-dark(#e6dbd1,#3a2832);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:5px;transition:width .25s}
+.q{grid-row:span 2;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:600 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+.q:hover{border-color:var(--acc);color:var(--acc)}
+.spark{position:relative;height:72px;margin-top:10px}
+.spark canvas{position:absolute;inset:0;width:100%;height:100%}
+.minis{font-size:14px;color:var(--mut);margin-top:6px}
+.minis b{color:var(--ink);font-variant-numeric:tabular-nums}
+#obs h2{margin-bottom:4px}
+#obs .sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+#obs h4{font-size:13px;font-weight:600;color:var(--mut);margin:16px 0 6px}
+.added{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.added .dot{margin-top:6px}
+table.ot{width:100%;border-collapse:collapse;font-size:14px}
+table.ot th{font-weight:500;color:var(--mut);text-align:right;padding:4px 6px;font-size:13px}
+table.ot th:first-child{text-align:left}
+table.ot td{padding:6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.ot td:first-child{text-align:left;white-space:normal}
+table.ot td.ar{width:24px;font-weight:600}
+.ar.up{color:var(--up)}.ar.down{color:var(--down)}
+table.ot tr.chg td{font-weight:600}
+ul.cues{list-style:none;margin:0;padding:0}
+ul.cues li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+ul.cues li:first-child{border-top:0}
+.show{flex:none;border:1px solid var(--line);background:var(--bg2);color:var(--acc);border-radius:999px;font:500 13px "IBM Plex Sans",sans-serif;min-height:34px;padding:0 12px;cursor:pointer}
+.show:hover{border-color:var(--acc)}
+.concl{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#f9d8e1,#3a1a27);color:var(--ink);font-size:15px}
+.concl b{color:var(--acc)}
+details.whyd{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.whyd summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:32px;display:flex;align-items:center}
+details.whyd ol{margin:8px 0 0;padding-left:22px}
+details.whyd li{padding:5px 0}
+details.whyd li .ph{display:block;font-family:"IBM Plex Serif",Georgia,serif;font-size:15px;color:var(--mut);margin-top:2px}
+details.whyd .note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.histl{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.histl ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.histl button{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:9px;padding:7px 10px;font:14px "IBM Plex Sans",sans-serif;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.histl button[aria-current=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--bg2))}
+.histl button span:last-child{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.back{border:0;background:none;color:var(--acc);font:600 14px "IBM Plex Sans",sans-serif;cursor:pointer;padding:6px 0;margin-top:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.tab{border:0;background:none;color:var(--mut);font:600 16px "IBM Plex Sans",sans-serif;padding:12px 14px;min-height:46px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tab:hover{color:var(--ink)}
+.hood{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.cell{border:1px solid var(--line);border-radius:7px;padding:6px 3px;text-align:center;font-size:12px;cursor:pointer;background:var(--bg2);color:var(--ink);font-family:inherit}
+.cell.sel{outline:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--bg2))}
+.cell:hover{border-color:var(--acc)}
+.cinfo{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:12px 14px;font-size:14px;color:var(--mut);line-height:1.6}
+.cinfo b{color:var(--ink)}
+.cinfo dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;margin:6px 0 0}.cinfo dt{color:var(--mut)}.cinfo dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.cell .ob{height:46px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0}
+.cell .ob i{width:60%;background:var(--hist);border-radius:3px 3px 0 0;display:block}
+.cell .mk{display:flex;gap:2px;justify-content:center;min-height:9px;flex-wrap:wrap}
+.cell .mk .dot{width:8px;height:8px}
+.eq{font-family:"IBM Plex Serif",Georgia,serif;font-size:16px;line-height:1.7}
+.eq p{margin:0 0 8px}
+.eq .v{font-family:"IBM Plex Sans",sans-serif;font-size:14px;color:var(--mut)}
+.small{font-size:14px;color:var(--mut)}
+ol.src{padding-left:22px;font-size:15px;margin:0}ol.src li{margin:8px 0;padding-left:4px}
+ol.src .use{display:block;font-size:13px;color:var(--mut)}
+a{color:var(--acc)}
+footer{color:var(--mut);font-size:13px}
+@media(max-width:1000px){.lab>div:first-child{position:static}.lab{grid-template-columns:minmax(0,1fr)}.results,.hood{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.strip{grid-template-columns:repeat(6,minmax(0,1fr))}.ov.tl{right:10px;top:54px}.stagewrap{height:440px}ul.cues li{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+<h1>A Physics-Grounded 3D Visualizer of How Histone Modifications Regulate Gene Transcription Through DNA Accessibility</h1>
+<p class="names">Elif Su Gökbayrak and Mila Atalay</p>
+<p class="lede">DNA in our cells is wrapped around histone proteins. Small chemical tags on the histone tails, called histone modifications, decide how tightly that DNA is packed, and whether a gene can be read.</p>
+<ul class="how">
+ <li class="s1"><i></i><span><b>Add a tag</b> with one of the buttons</span></li>
+ <li class="s2"><i></i><span><b>Watch</b> the chromatin pack or open</span></li>
+ <li class="s3"><i></i><span><b>Read</b> what could be observed</span></li>
+ <li class="s4"><i></i><span><b>Reset</b> to start over</span></li>
+</ul>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="lab">
+ <div>
+  <div class="stagewrap" id="stagewrap">
+   <canvas id="stage" aria-label="3D model of a chromatin fiber with 12 nucleosomes"></canvas>
+   <div class="ov tl"><span class="pill" id="status">Start: tightly packed chromatin, gene almost off</span></div>
+   <div class="ov tr">
+    <button class="ovb" id="bLabels" aria-pressed="true">Labels on</button>
+    <button class="ovb" id="bPause" aria-pressed="false">Pause</button>
+    <button class="ovb" id="bView">Reset view</button>
+    <button class="ovb reset" id="bReset2">Reset</button>
+   </div>
+   <div id="info" aria-live="polite"></div>
+   <div class="hint" id="hint">Drag to rotate · scroll to zoom · click a nucleosome</div>
+  </div>
+  <div class="legend">
+   <span><i class="dot" style="background:var(--dna)"></i>DNA</span>
+   <span><i class="dot" style="background:var(--prom)"></i>Promoter and TF binding site</span>
+   <span><i class="dot" style="background:var(--hist)"></i>Histone core</span>
+   <span><i class="dot" style="background:var(--lys)"></i>Lysine (+ charge)</span>
+   <span><i class="dot" style="background:var(--ac)"></i>Acetyl (charge removed)</span>
+   <span><i class="dot" style="background:var(--k4)"></i>H3K4me3 (charge kept)</span>
+   <span><i class="dot" style="background:var(--k9)"></i>H3K9me3 (charge kept)</span>
+   <span><i class="dot" style="background:var(--hp1)"></i>HP1</span>
+   <span><i class="dot" style="background:var(--remod)"></i>SWI/SNF</span>
+   <span><i class="dot" style="background:var(--tf)"></i>Transcription factor (TF)</span>
+   <span><i class="dot" style="background:var(--tfiid)"></i>TFIID</span>
+   <span><i class="dot" style="background:var(--pol)"></i>RNA polymerase II</span>
+   <span><i class="dot" style="background:var(--rna)"></i>mRNA</span>
+  </div>
+ </div>
+
+ <aside class="controls">
+  <div class="grp">
+   <h3>Add a histone modification</h3>
+   <p>Enzymes add the tag to the promoter region of the gene (nucleosomes 5–8).</p>
+   <button class="act" data-a="h4k16ac" style="--c:var(--ac)"><i class="dot"></i><b>H4K16ac</b><small>Acetyl on H4 lysine 16 · removes a + charge</small></button>
+   <button class="act" data-a="h3k27ac" style="--c:var(--ac)"><i class="dot"></i><b>H3K27ac</b><small>Acetyl on H3 lysine 27 · attracts the SWI/SNF remodeler</small></button>
+   <button class="act" data-a="h3k4me3" style="--c:var(--k4)"><i class="dot"></i><b>H3K4me3</b><small>Three methyls on H3 lysine 4 · helps RNA polymerase II start</small></button>
+   <button class="act" data-a="h3k9me3" style="--c:var(--k9)"><i class="dot"></i><b>H3K9me3</b><small>Three methyls on H3 lysine 9 · HP1 binds and packs DNA</small></button>
+  </div>
+  <div class="grp">
+   <h3>Remove modifications</h3>
+   <button class="act" data-a="hdac" style="--c:#9aa4b2"><i class="dot"></i><b>Remove acetyl groups</b><small>by HDAC enzymes</small></button>
+   <button class="act" data-a="kdm" style="--c:#aa96c8"><i class="dot"></i><b>Remove methyl groups</b><small>by KDM enzymes</small></button>
+  </div>
+  <div class="grp">
+   <h3>Compare two examples</h3>
+   <div class="row">
+    <button class="chipbtn" data-p="silent">Silenced gene</button>
+    <button class="chipbtn" data-p="active">Active gene</button>
+   </div>
+  </div>
+  <button class="bigreset" id="bReset">Reset everything</button>
+ </aside>
+</div>
+
+<div class="results">
+ <div class="card">
+  <h2>What the gene is doing</h2>
+  <div class="meter"><span class="lab2">How tightly the chromatin is packed</span><span class="val" id="vComp"></span><button class="q" data-m="comp" aria-label="How is packing calculated?">?</button><div class="bar"><i id="mComp" style="background:var(--hist)"></i></div></div>
+  <div class="meter"><span class="lab2">TF binding site uncovered (DNA accessibility)</span><span class="val" id="vAcc"></span><button class="q" data-m="acc" aria-label="How is accessibility calculated?">?</button><div class="bar"><i id="mAcc" style="background:var(--prom)"></i></div></div>
+  <div class="meter"><span class="lab2">Transcription factor bound</span><span class="val" id="vTF"></span><button class="q" data-m="tf" aria-label="How is TF binding calculated?">?</button><div class="bar"><i id="mTF" style="background:var(--tf)"></i></div></div>
+  <div class="meter"><span class="lab2">RNA polymerase II recruited</span><span class="val" id="vPol"></span><button class="q" data-m="pol" aria-label="How is RNA polymerase II calculated?">?</button><div class="bar"><i id="mPol" style="background:var(--pol)"></i></div></div>
+  <div class="meter"><span class="lab2">mRNA made (gene expression)</span><span class="val" id="vRate"></span><button class="q" data-m="mrna" aria-label="How is mRNA calculated?">?</button><div class="bar"><i id="mRate" style="background:var(--rna)"></i></div></div>
+  <div class="spark"><canvas id="spark" aria-label="mRNA production over the last two minutes"></canvas></div>
+  <div class="minis">mRNA molecules in the cell: <b id="vM">0</b></div>
+ </div>
+ <div class="card" id="obs" aria-live="polite"></div>
+</div>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="card">
+ <div class="tabs" role="tablist" aria-label="More information">
+  <button class="tab" role="tab" id="tab-model" aria-controls="panel-model" aria-selected="true">The physics model behind the visualizer</button>
+  <button class="tab" role="tab" id="tab-src" aria-controls="panel-src" aria-selected="false" tabindex="-1">Sources</button>
+ </div>
+ <div role="tabpanel" id="panel-model" aria-labelledby="tab-model">
+  <div class="hood">
+   <div>
+    <h3>Each nucleosome, live</h3>
+    <p class="small" style="margin:0 0 8px">Bar = how tightly packed each nucleosome is. Number = positive charge on its H3 and H4 tails. Dots = modifications. Click to inspect.</p>
+    <div class="strip" id="strip"></div>
+    <div class="cinfo" id="cinfo">Click a nucleosome above (or in the 3D view) to see its details here.</div>
+    <h3 style="margin-top:18px">Assumptions and limits</h3>
+    <p class="small" style="margin:0 0 8px">This is a teaching model, not a quantitative prediction. It has 12 nucleosomes, each with 147 bp of DNA wrapped and 40 bp of linker DNA. Only the H3 and H4 tails are drawn. Tail charge counts the lysines and arginines in the first 30 residues of H3 (10) and the first 20 of H4 (8), two copies of each: +36 per nucleosome.</p>
+    <p class="small" style="margin:0 0 8px">Energies are in units of k<sub>B</sub>T. The nucleosome–nucleosome attraction (≈ 9 k<sub>B</sub>T) comes from published coarse-grained simulations (Lin et al., 2024). The size of each modification's effect is chosen to match the direction of published results, not their exact size. Transcription factor supply is held constant. Time is sped up: 1 second on screen ≈ 1 minute.</p>
+    <p class="small" style="margin:0">Simplified on purpose: real H3 acetylation has a small direct effect on packing; SWI/SNF is recruited only by H3 acetylation here (in cells, transcription factors also recruit it); nucleosome return after deacetylation stands in for spacing remodelers such as ISWI.</p>
+   </div>
+   <div class="eq" id="eqs"></div>
+  </div>
+ </div>
+ <div role="tabpanel" id="panel-src" aria-labelledby="tab-src" hidden>
+  <ol class="src">
+   <li>Shogren-Knaak M. et al. (2006). Histone H4-K16 acetylation controls chromatin structure and protein interactions. <i>Science</i> 311:844–847.<span class="use">Used for: H4K16ac blocks chromatin fiber folding.</span></li>
+   <li>Taylor G.C.A. et al. (2013). H4K16 acetylation marks active genes and enhancers of embryonic stem cells, but does not alter chromatin compaction. <i>Genome Research</i> 23:2053–2065. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3847775">PMC3847775</a><span class="use">Used for: the smaller effect of H4K16ac in living cells.</span></li>
+   <li>Wang X. &amp; Hayes J.J. (2008). Acetylation mimics within individual core histone tail domains indicate distinct roles in regulating the stability of higher-order chromatin structure. <i>Molecular and Cellular Biology</i> 28:227–236.<span class="use">Used for: H3 acetylation barely changes packing on its own.</span></li>
+   <li>Chatterjee N. et al. (2011). Histone H3 tail acetylation modulates ATP-dependent remodeling through multiple mechanisms. <i>Nucleic Acids Research</i> 39:8378–8391. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3201869">PMC3201869</a><span class="use">Used for: H3 acetylation recruits SWI/SNF through its bromodomain and increases nucleosome sliding.</span></li>
+   <li>Hiragami-Hamada K. et al. (2016). Dynamic and flexible H3K9me3 bridging via HP1β dimerization establishes a plastic state of condensed chromatin. <i>Nature Communications</i> 7:11310. <a href="https://www.nature.com/articles/ncomms11310">ncomms11310</a><span class="use">Used for: HP1 binds H3K9me3 and bridges nucleosomes.</span></li>
+   <li>Vermeulen M. et al. (2007). Selective anchoring of TFIID to nucleosomes by trimethylation of histone H3 lysine 4. <i>Cell</i> 131:58–69. <a href="https://www.pubmed.gov/17884155/">PubMed 17884155</a><span class="use">Used for: TFIID reads H3K4me3 through the TAF3 PHD finger.</span></li>
+   <li>Lauberth S.M. et al. (2013). H3K4me3 interactions with TAF3 regulate preinitiation complex assembly and selective gene activation. <i>Cell</i> 152:1021–1036. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3588593">PMC3588593</a><span class="use">Used for: H3K4me3 helps RNA polymerase II assemble.</span></li>
+   <li>Lin X. et al. (2024). Nucleosome–nucleosome interaction strength at physiological salt. <i>eLife</i> 90073. <a href="https://elifesciences.org/reviewed-preprints/90073v2">eLife</a><span class="use">Used for: the ≈ 9 k<sub>B</sub>T attraction between nucleosomes.</span></li>
+   <li>Polach K.J. &amp; Widom J. (1995). Mechanism of protein access to specific DNA sequences in chromatin: a dynamic equilibrium model for gene regulation. <i>J. Mol. Biol.</i> 254:130–149. Review: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7386248">PMC7386248</a><span class="use">Used for: DNA breathing exposes wrapped sites about 1% of the time.</span></li>
+   <li>Podolefsky N.S., Moore E.B. &amp; Perkins K.K. Implicit scaffolding in interactive simulations: design strategies to support multiple educational goals (PhET). <a href="https://arxiv.org/abs/1306.6544">arXiv:1306.6544</a><span class="use">Used for: interface design.</span></li>
+   <li>Lodish H. et al. <i>Molecular Cell Biology</i>: levels of chromatin packing figure.<span class="use">Used for: background.</span></li>
+   <li>Inspiration: <a href="https://www.mysimulator.uk/molecular-biology/histone-modification-chromatin-remodeling/">mysimulator chromatin remodeling</a>, <a href="https://eternagame.org/">Eterna</a>, <a href="https://fold.it/">Foldit</a>.</li>
+  </ol>
+ </div>
+</div>
+<footer style="margin-top:16px">Elif Su Gökbayrak and Mila Atalay · Teaching model; simulation code developed with AI assistance (Claude).</footer>
+</div></section>
+
+<script>
+{
+/* ---------- constants ---------- */
+const N=12, WRAP=147, LINK=40, PER=WRAP+LINK, SITE=6, PROM=[4,5,6,7], TF_SUPPLY=.5;
+const MOTIF=[SITE*PER+10,SITE*PER+40], PROMO=[(SITE-1)*PER+WRAP,SITE*PER+48], GENE0=SITE*PER+48;
+const COL={dna:[255,122,102],prom:[232,190,80],motif:[255,232,120],histC:[200,213,228],histS:[140,163,188],lys:[91,141,239],ac:[46,196,182],k4:[242,193,78],k9:[224,86,160],hp1:[155,123,255],tf:[123,211,137],pol:[108,180,255],rna:[255,93,143],tail:[150,160,190],remod:[255,159,28],tfiid:[255,217,138]};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- state ---------- */
+const fresh=()=>({k16:0,k27:0,k4:0,k9:0,slide:0,d:{k16:0,k27:0,k4:0,k9:0,hp1:0,slide:0},open:.05,c:[0,0,0],a:[1,0,0],u:[0,1,0],v:[0,0,1]});
+const nuc=[...Array(N)].map(fresh);
+let mrna=0,labels=true,paused=false,sel=-1,job=null,time=0,histT=0,enzPos=null,hl=null;
+const hist=[],parts=[];
+let R=[],O={},G={mp:[0,0,0],tfP:[0,0,0],polP:[0,0,0]};
+
+/* ---------- vector helpers ---------- */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>{const l=len(a)||1;return mul(a,1/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const ease=t=>t*t*(3-2*t),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const rgb=(c,f=1,al=1)=>`rgba(${clamp(c[0]*f,0,255)|0},${clamp(c[1]*f,0,255)|0},${clamp(c[2]*f,0,255)|0},${al})`;
+
+/* ---------- physics model ---------- */
+function physics(){
+  const P=nuc.map(n=>{const d=n.d;return{q:36-2*d.k16-2*d.k27,grip:1-.65*d.k16-.1*d.k27,br:d.hp1}});
+  for(let i=0;i<N;i++){
+    let s=0,w=0;
+    for(const [j,wt] of [[i-2,1],[i-1,.5],[i+1,.5],[i+2,1]]){if(j<0||j>=N)continue;s+=wt*(-9*(P[i].grip+P[j].grip)/2-3.5*P[i].br*P[j].br);w+=wt}
+    const Eatt=(s/w)*(.7+.3*w/3), dG=Eatt+6+(i===SITE?2*nuc[i].d.slide:0);
+    P[i].Eatt=Eatt;P[i].dG=dG;P[i].pc=1/(1+Math.exp(dG));
+  }
+  return P;
+}
+function readout(P){
+  const d=nuc[SITE].d;
+  const localOpen=1-(P[SITE-1].pc+P[SITE].pc)/2, cover=1-d.slide;
+  const dGu=4.5-.5*d.k27-.3*d.k16+1*d.hp1, pb=Math.exp(-dGu);
+  const A=(.15+.85*localOpen)*(cover*pb+(1-cover));
+  const c=TF_SUPPLY*40, th=A*c/(1+A*c);
+  const k4=(nuc[SITE-1].d.k4+d.k4)/2, k27=(nuc[SITE-1].d.k27+d.k27)/2;
+  const Pol=Math.min(1,th*(.3+.45*k4+.25*k27));
+  const comp=P.reduce((a,r)=>a+r.pc,0)/N;
+  return{localOpen,cover,dGu,pb,A,c,th,k4,k27,Pol,rate:20*Pol,comp};
+}
+const h3ac=()=>Math.max(nuc[SITE].k27,nuc[SITE-1].k27);
+function remodelEff(){const hp=(nuc[SITE].k9+nuc[SITE-1].k9)/2;return clamp((1-.75*hp)*(.4+.6*O.localOpen),.05,1)}
+
+/* ---------- observations ---------- */
+const OBS={
+start:{t:'Starting point',col:'var(--hist)',added:'Nothing yet. All lysines on the histone tails are unmodified.',cues:[
+ ['The nucleosomes are packed closely together in a folded fiber.','all'],
+ ['Every tail bead is blue with a “+”: unmodified, positively charged lysines.','promoter'],
+ ['The yellow TF binding site is wrapped around nucleosome 7.','site'],
+ ['Almost no pink mRNA strands appear.','pol']],
+ concl:()=>'The gene is <b>almost off</b>: its TF binding site is hidden inside tightly packed chromatin.'},
+h4k16ac:{t:'H4K16 acetylation',col:'var(--ac)',added:'<b>H4K16ac</b>: an acetyl group on lysine 16 of histone H4, added by the enzyme MOF to nucleosomes 5–8.',cues:[
+ ['The beads on the short H4 tails turn teal and show “Ac”.','promoter'],
+ ['Nucleosomes 5–8 move apart, and the fiber stretches in the middle.','promoter'],
+ ['The yellow TF binding site stays wrapped around nucleosome 7.','site'],
+ ['Only a few pink mRNA strands appear.','pol']],
+ concl:()=>O.cover>.5?'The chromatin <b>opened</b>, but the gene stayed <b>mostly off</b>: the TF binding site is still wrapped in nucleosome 7.':gene()},
+h3k27ac:{t:'H3K27 acetylation',col:'var(--ac)',added:'<b>H3K27ac</b>: an acetyl group on lysine 27 of histone H3, added by p300/CBP to nucleosomes 5–8.',cues:[
+ ['Teal “Ac” beads appear near the base of the long H3 tails.','promoter'],
+ ['The orange SWI/SNF remodeler arrives at nucleosome 7.','site'],
+ ['Nucleosome 7 slides along the DNA, and the yellow binding site moves into free DNA.','site'],
+ ['A green transcription factor appears on the binding site.','tf']],
+ concl:()=>nuc[SITE].slide>.95?'SWI/SNF <b>uncovered the TF binding site</b>, so the transcription factor could bind and transcription rose.':nuc[SITE].slide>.05?`SWI/SNF moved nucleosome 7 only <b>part of the way</b> (${Math.round(nuc[SITE].slide*100)}%) because the chromatin is still packed. Adding H4K16ac opens it and lets SWI/SNF finish.`:'H3K27ac is in place, but SWI/SNF has not moved nucleosome 7 yet.'},
+h3k4me3:{t:'H3K4 trimethylation',col:'var(--k4)',added:'<b>H3K4me3</b>: three methyl groups on lysine 4 of histone H3, added by MLL/COMPASS to nucleosomes 5–8.',cues:[
+ ['Gold beads appear at the tips of the H3 tails, and they still show “+”.','promoter'],
+ ['The shape of the chromatin does not change.','promoter'],
+ ['If the TF is bound: light-yellow TFIID and blue RNA polymerase II appear, and more mRNA flows.','pol']],
+ concl:()=>O.th<.3?'<b>Little changed</b>: H3K4me3 only helps when the transcription factor can already reach its binding site.':'RNA polymerase II recruitment <b>rose</b>, so the gene makes more mRNA.'},
+h3k9me3:{t:'H3K9 trimethylation',col:'var(--k9)',added:'<b>H3K9me3</b>: three methyl groups on lysine 9 of histone H3, added by SUV39H1 to nucleosomes 5–8.',cues:[
+ ['Magenta beads appear in the middle of the H3 tails, still showing “+”.','promoter'],
+ ['Purple HP1 proteins bind and link neighboring nucleosomes.','promoter'],
+ ['Nucleosomes 5–8 pack together more tightly.','promoter'],
+ ['Watch whether the transcription factor, RNA polymerase II and mRNA fade away.','pol']],
+ concl:()=>O.rate<1?'The chromatin <b>packed tightly</b> and the gene was <b>silenced</b>.':`HP1 packed the chromatin more tightly, but the gene is <b>still on</b> (${O.rate.toFixed(1)} mRNA/min): nucleosome 7 had already been moved off the TF binding site. In cells, silencing usually also removes acetylation. Try “Remove acetyl groups”.`},
+hdac:{t:'Removing acetyl groups',col:'#9aa4b2',added:'<b>HDAC enzymes</b> removed the acetyl groups from nucleosomes 5–8.',cues:[
+ ['Teal “Ac” beads turn back into blue “+” beads.','promoter'],
+ ['The chromatin packs back together.','promoter'],
+ ['Nucleosome 7 slides back over the yellow binding site.','site']],
+ concl:()=>'Removing acetylation <b>reversed its effects</b>: the chromatin repacked and the gene turned '+(O.rate>3?'down.':'<b>off</b>.')},
+kdm:{t:'Removing methyl groups',col:'#aa96c8',added:'<b>KDM enzymes</b> removed the methyl groups from nucleosomes 5–8.',cues:[
+ ['Gold and magenta beads turn back to blue.','promoter'],
+ ['Purple HP1 proteins let go of the nucleosomes.','promoter'],
+ ['TFIID (light yellow) disappears if it was there.','pol']],
+ concl:()=>'Methyl marks removed: HP1 released the chromatin and TFIID lost its docking site. '+gene()},
+silent:{t:'Example: silenced gene',col:'var(--k9)',added:'<b>H3K9me3</b> on every nucleosome, with HP1 bound.',cues:[
+ ['Magenta beads and purple HP1 on every nucleosome.','all'],
+ ['The whole fiber packs very tightly.','all'],
+ ['No transcription factor, no polymerase, no mRNA.','pol']],
+ concl:()=>'This is <b>heterochromatin</b>: the gene is <b>silenced</b>.'},
+active:{t:'Example: active gene',col:'var(--ac)',added:'<b>H4K16ac, H3K27ac and H3K4me3</b> on the promoter, and SWI/SNF has moved nucleosome 7.',cues:[
+ ['Teal and gold beads on nucleosomes 5–8.','promoter'],
+ ['Nucleosome 7 has moved: the yellow binding site is free DNA.','site'],
+ ['Transcription factor, TFIID, RNA polymerase II and many pink mRNA strands.','pol']],
+ concl:()=>'The gene is <b>ON</b>: this is a typical active promoter.'}
+};
+const gene=()=>O.rate>10?'The gene is now <b>ON</b>.':O.rate>3?'The gene is <b>partly on</b>.':'The gene is still <b>mostly off</b>.';
+const WHY={
+start:[['DNA is wrapped around histone proteins, forming nucleosomes.','The histone tails carry + charges, which are attracted to the − charges of DNA and of neighboring nucleosomes.'],['The TF binding site is wrapped inside nucleosome 7.','It is uncovered only when the DNA briefly peels off the histones (“breathing”), about 1% of the time (Polach & Widom, 1995).']],
+h4k16ac:[['MOF cancels the + charge of lysine 16.','An acetyl group neutralizes the lysine.'],['The H4 tail can no longer grab the neighboring nucleosome’s negatively charged “acidic patch”, so nucleosomes stop stacking.','In salty cell fluid, charges attract only at very short range (Debye length ≈ 0.8 nm), so losing this one contact matters.'],['Opening the fiber is not the same as uncovering the DNA.','The TF binding site is still wrapped around nucleosome 7.']],
+ h4k16acN:'Evidence: H4K16ac blocks chromatin fiber folding in the test tube (Shogren-Knaak et al., 2006). In living mouse stem cells the effect was smaller (Taylor et al., 2013).',
+h3k27ac:[['H3 acetylation barely changes packing on its own.','(Wang & Hayes, 2008)'],['Proteins with a “bromodomain” recognize acetylated lysines. SWI/SNF has one, so it is drawn to the promoter.','H3 acetylation increases SWI/SNF recruitment and nucleosome sliding (Chatterjee et al., 2011).'],['SWI/SNF uses energy from ATP to slide nucleosome 7 along the DNA.','It works better when the chromatin is already open.']],
+h3k4me3:[['Methylation keeps the + charge, so packing does not change.',''],['TFIID reads H3K4me3 with the PHD finger of its TAF3 subunit and helps RNA polymerase II assemble.','(Vermeulen et al., 2007; Lauberth et al., 2013)'],['A modification is not an on-switch by itself.','The transcription factor still has to reach its binding site.']],
+h3k9me3:[['The methyl groups keep the + charge.',''],['HP1 binds H3K9me3, pairs up, and bridges neighboring nucleosomes.','(Hiragami-Hamada et al., 2016)'],['Extra bridges pack the chromatin into heterochromatin, hiding the DNA.','']],
+hdac:[['HDACs remove acetyl groups, restoring the + charges.',''],['The tails grip again and SWI/SNF is no longer attracted.','In cells, spacing remodelers such as ISWI restore regular nucleosome positions; the model simplifies this step.']],
+kdm:[['KDM5 enzymes remove H3K4me3; KDM4 enzymes remove H3K9me3.',''],['HP1 and TFIID lose their docking sites.','']],
+silent:[['Cells use H3K9me3 and HP1 to keep genes permanently off, for example near centromeres.','(Hiragami-Hamada et al., 2016)']],
+active:[['Acetylation and H3K4me3 are typical marks of active promoters.','Acetylation opens chromatin and recruits SWI/SNF; H3K4me3 recruits TFIID.']]
+};
+const MWHY={
+comp:['How tightly the chromatin is packed','The average chance that a nucleosome is stacked into the folded fiber. Physics: <i>p</i> = 1/(1 + e<sup>ΔG/k<sub>B</sub>T</sup>), where ΔG adds up the attraction to neighboring nucleosomes (≈ −9 k<sub>B</sub>T per pair with intact tails; Lin et al., 2024) and a +6 k<sub>B</sub>T cost of folding. H4K16ac weakens the attraction; HP1 bridges strengthen it.'],
+acc:['TF binding site uncovered','How often the transcription factor can reach its binding site. It depends on how open the chromatin is and whether nucleosome 7 still covers the site. While covered, the site is exposed only by DNA breathing: e<sup>−4.5</sup> ≈ 1%.'],
+tf:['Transcription factor bound','A binding equilibrium: θ = A·c / (1 + A·c), where A is accessibility and c is the amount of transcription factor (held constant here). A TF cannot bind DNA it cannot reach.'],
+pol:['RNA polymerase II recruited','P = θ × (0.3 + 0.45·[H3K4me3] + 0.25·[H3K27ac]). A bound TF recruits the transcription machinery. H3K4me3 anchors TFIID; H3K27ac attracts bromodomain helper proteins.'],
+mrna:['mRNA made','The gene’s expression level. Rate = 20 × P molecules per minute, and old mRNA is broken down (lifetime 8 minutes here). Time is sped up so changes show within seconds; real mRNAs often last hours.']
+};
+const ROWS=[['q','Tail charge (nucleosomes 5–8)',v=>'+'+v.toFixed(0),.4],['comp','Chromatin packing',v=>pct(v),.02],['A','TF binding site uncovered',v=>pct(v,v<.1?1:0),.004],['th','Transcription factor bound',v=>pct(v),.02],['Pol','RNA polymerase II recruited',v=>pct(v),.02],['rate','mRNA made',v=>v.toFixed(1)+' /min',.3]];
+const $=id=>document.getElementById(id);
+const pct=(x,dp=0)=>(x*100).toFixed(dp)+'%';
+const snap=()=>({q:PROM.reduce((a,i)=>a+R[i].q,0)/PROM.length,comp:O.comp,A:O.A,th:O.th,Pol:O.Pol,rate:O.rate});
+let entries=[],view=0,meterMode=false,whyOpen=false;
+function newEntry(k){
+  const last=entries[entries.length-1];
+  if(last&&!last.after){last.after=snap();last.conclTxt=OBS[last.k].concl()}
+  entries.push({k,before:k==='start'?null:snap(),after:null,doneT:k==='start'?time-3:k==='silent'||k==='active'?time:1e9,remod:null});
+  if(entries.length>15)entries.shift();
+  view=entries.length-1;meterMode=false;renderObs();
+}
+function renderObs(){
+  const e=entries[view],o=OBS[e.k],live=view===entries.length-1&&!e.after,w=WHY[e.k]||[],wn=WHY[e.k+'N'];
+  const before=e.before;
+  $('obs').innerHTML=`<h2>What could be observed?</h2><p class="sub">${o.t}${live?'':' (earlier step)'}</p>
+  <h4>Added</h4><div class="added"><i class="dot" style="background:${o.col}"></i><span>${o.added}</span></div>
+  <h4>What changed</h4><table class="ot"><thead><tr><th>Measure</th>${before?'<th>Before</th>':''}<th>${live?'Now':'After'}</th>${before?'<th></th>':''}</tr></thead><tbody>
+  ${ROWS.map(r=>`<tr id="r-${r[0]}"><td>${r[1]}</td>${before?`<td>${r[2](before[r[0]])}</td>`:''}<td id="n-${r[0]}"></td>${before?`<td class="ar" id="a-${r[0]}"></td>`:''}</tr>`).join('')}</tbody></table>
+  <h4>Where to see it on the model</h4><ul class="cues">${o.cues.map(c=>`<li><span>${c[0]}</span><button class="show" data-t="${c[1]}">Show me</button></li>`).join('')}${e.remod!==null&&e.k!=='h3k27ac'?`<li><span>The orange SWI/SNF remodeler arrives and slides nucleosome 7 (${Math.round(e.remod*100)}% efficiency).</span><button class="show" data-t="site">Show me</button></li>`:''}</ul>
+  <p class="concl" id="concl"></p>
+  ${w.length?`<details class="whyd"${whyOpen?' open':''}><summary>Why does this happen?</summary><ol>${w.map(s=>`<li>${s[0]}${s[1]?`<span class="ph">${s[1]}</span>`:''}</li>`).join('')}</ol>${wn?`<p class="note">${wn}</p>`:''}</details>`:''}
+  ${entries.length>1?`<div class="histl"><h4 style="margin-top:0">Your steps</h4><ol>${entries.map((x,i)=>{const a=x.after||(i===entries.length-1?snap():null);return`<li><button data-h="${i}" aria-current="${i===view}"><span>${i+1}. ${OBS[x.k].t}</span><span>${a?a.rate.toFixed(1)+' mRNA/min':''}</span></button></li>`}).join('')}</ol></div>`:''}`;
+  const d=$('obs').querySelector('details');if(d)d.addEventListener('toggle',()=>{whyOpen=d.open});
+  tickObs();
+}
+function tickObs(){
+  if(meterMode)return;const e=entries[view];if(!e)return;
+  const live=view===entries.length-1&&!e.after,now=live?snap():e.after;
+  for(const r of ROWS){const c=$('n-'+r[0]);if(!c)continue;c.textContent=r[2](now[r[0]]);
+    if(e.before){const diff=now[r[0]]-e.before[r[0]],a=$('a-'+r[0]),big=Math.abs(diff)>r[3];a.textContent=big?(diff>0?'↑':'↓'):'';a.className='ar'+(big?(diff>0?' up':' down'):'');$('r-'+r[0]).className=big?'chg':''}}
+  const cl=$('concl');if(cl){const settling=live&&(job||time<e.doneT+2.5);cl.innerHTML=settling?'Watching the model respond…':(live?OBS[e.k].concl():e.conclTxt)}
+  const hb=$('obs').querySelector(`[data-h="${entries.length-1}"] span:last-child`);if(hb&&live)hb.textContent=now.rate.toFixed(1)+' mRNA/min';
+}
+$('obs').addEventListener('click',ev=>{
+  const s=ev.target.closest('.show');if(s){showMe(s.dataset.t);return}
+  const h=ev.target.closest('[data-h]');if(h){view=+h.dataset.h;renderObs();return}
+  if(ev.target.closest('.back')){meterMode=false;renderObs()}
+});
+function meterWhy(k){const m=MWHY[k];meterMode=true;$('obs').innerHTML=`<h2>How is this measured?</h2><p class="sub">${m[0]}</p><p style="margin:0">${m[1]}</p><button class="back">← Back to observations</button>`}
+function showMe(t){hl={t,t0:performance.now()/1000};const r=$('stagewrap').getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)$('stagewrap').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}
+
+/* ---------- geometry ---------- */
+function layout(){
+  const xs=[0];
+  for(let i=0;i<N-1;i++){
+    const o=ease((nuc[i].open+nuc[i+1].open)/2);let g=4.6+11*o;
+    if(i===SITE-1)g+=nuc[SITE].d.slide*(4+7*o);
+    if(i===SITE)g=Math.max(4.6,g-nuc[SITE].d.slide*2);
+    xs.push(xs[i]+g);
+  }
+  const mid=(xs[0]+xs[N-1])/2;
+  for(let i=0;i<N;i++){
+    const n=nuc[i],o=ease(n.open),th=i*Math.PI+i*.42;
+    n.c=[xs[i]-mid,10*(1-o)*Math.cos(th)+o*2.5*Math.sin(i*1.1),10*(1-o)*Math.sin(th)+o*3*Math.cos(i*.8)];
+    const aC=nrm([1,.45*Math.cos(th),.45*Math.sin(th)]),aO=nrm([.35*Math.sin(i*1.7),Math.cos(i*2.3),.8*Math.sin(i*.9)+.2]);
+    n.a=nrm(mix(aC,aO,o));
+    let u=cross(n.a,[0,1,0]);if(len(u)<.1)u=cross(n.a,[0,0,1]);n.u=nrm(u);n.v=cross(n.a,n.u);
+  }
+}
+const wsOf=i=>i*PER+(i===SITE?Math.round(nuc[i].d.slide*50):0);
+function wrapPt(n,t){const phi=-2*Math.PI*1.65*(t-.5),h=2.4*1.65*(t-.5);return add(add(add(n.c,mul(n.u,4.6*Math.cos(phi))),mul(n.v,4.6*Math.sin(phi))),mul(n.a,h))}
+function linkPt(i,f){
+  const A=nuc[i],B=nuc[i+1],E=wrapPt(A,1),S=wrapPt(B,0);
+  const tE=nrm(sub(E,wrapPt(A,.97))),tS=nrm(sub(wrapPt(B,.03),S)),k=len(sub(S,E))*.4;
+  const c1=add(E,mul(tE,k)),c2=sub(S,mul(tS,k)),g=1-f;
+  return add(add(mul(E,g*g*g),mul(c1,3*g*g*f)),add(mul(c2,3*g*f*f),mul(S,f*f*f)));
+}
+function seqPos(sq){
+  for(let i=0;i<N;i++){const ws=wsOf(i);
+    if(sq>=ws&&sq<=ws+WRAP){const p=wrapPt(nuc[i],(sq-ws)/WRAP);return[p,nrm(sub(p,nuc[i].c))]}
+    if(i<N-1&&sq>ws+WRAP&&sq<wsOf(i+1)){const f=(sq-ws-WRAP)/(wsOf(i+1)-ws-WRAP);return[linkPt(i,f),[0,1,0]]}}
+  return[nuc[0].c,[0,1,0]];
+}
+const dnaCol=sq=>sq>=MOTIF[0]&&sq<=MOTIF[1]?COL.motif:sq>=PROMO[0]&&sq<=PROMO[1]?COL.prom:COL.dna;
+function tails(n,i){
+  const out=[],wig=reduce||paused?0:1;
+  for(const sg of [1,-1]){
+    const b=add(add(n.c,mul(n.u,4)),mul(n.a,sg*1.3)),dir=nrm(add(add(n.u,mul(n.a,sg*.7)),mul(n.v,sg*.35)));
+    const pts=[];for(let k=0;k<=6;k++){const t=k/6;pts.push(add(add(b,mul(dir,6*t)),mul(n.v,Math.sin(time*2+i+t*5+sg)*.7*t*wig)))}
+    out.push({pts,beads:[['k27',.3],['k9',.6],['k4',.92]]});
+  }
+  for(const sg of [1,-1]){
+    const b=add(add(n.c,mul(n.a,sg*2.9)),mul(n.v,1.2)),dir=nrm(add(add(mul(n.a,sg),mul(n.v,.6)),mul(n.u,-.3)));
+    const pts=[];for(let k=0;k<=5;k++){const t=k/5;pts.push(add(add(b,mul(dir,4.2*t)),mul(n.u,Math.sin(time*2.3+i*2+t*4+sg)*.6*t*wig)))}
+    out.push({pts,beads:[['k16',.65]]});
+  }
+  return out;
+}
+
+/* ---------- camera ---------- */
+const cv=$('stage'),ctx=cv.getContext('2d');let W=1,H=1,DPR=1;
+const cam={yaw:-.55,pitch:.32,dist:60,zoom:1,t:[0,0,0]};
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+function view3(p){const x=p[0]-cam.t[0],y=p[1]-cam.t[1],z=p[2]-cam.t[2],cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);const x1=cy*x+sy*z,z1=-sy*x+cy*z;return[x1,cp*y-sp*z1,sp*y+cp*z1]}
+function proj(v){const D=cam.dist*cam.zoom,s=Math.min(W,H)*1.15/Math.max(5,D-v[2]);return[W/2+v[0]*s,H/2-v[1]*s,s]}
+const vdir=a=>{const z=view3([0,0,0]),b=view3(a);return[b[0]-z[0],b[1]-z[1],b[2]-z[2]]};
+const df=z=>clamp(.8+z*.012,.42,1.12);
+
+/* ---------- drawing ---------- */
+let prims=[];
+function pushSeg(p1,p2,wnm,col,al=1){const a=view3(p1),b=view3(p2),z=(a[2]+b[2])/2;prims.push({k:0,z,a:proj(a),b:proj(b),w:wnm,col,al,f:df(z)})}
+function pushBall(p,rnm,col,al=1,txt='',dz=0){const v=view3(p);prims.push({k:1,z:v[2]+dz,p:proj(v),r:rnm,col,al,f:df(v[2]),txt})}
+function pushCore(n,i){const v=view3(n.c);prims.push({k:2,z:v[2],cv:v,ax:vdir(n.a),r:3.8,h:2.8,f:df(v[2]),sel:i===sel})}
+function drawSeg(q){const w=Math.max(1,q.w*q.a[2]);ctx.globalAlpha=q.al;ctx.strokeStyle=rgb(q.col,q.f);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(q.a[0],q.a[1]);ctx.lineTo(q.b[0],q.b[1]);ctx.stroke();
+  if(w>3){ctx.strokeStyle=rgb(q.col,q.f*1.25,.55);ctx.lineWidth=w*.35;ctx.beginPath();ctx.moveTo(q.a[0]-w*.12,q.a[1]-w*.18);ctx.lineTo(q.b[0]-w*.12,q.b[1]-w*.18);ctx.stroke()}}
+function drawBall(q){const r=Math.max(1.5,q.r*q.p[2]);ctx.globalAlpha=q.al;const g=ctx.createRadialGradient(q.p[0]-r*.35,q.p[1]-r*.35,r*.1,q.p[0],q.p[1],r);
+  g.addColorStop(0,rgb(q.col,q.f*1.35));g.addColorStop(.7,rgb(q.col,q.f));g.addColorStop(1,rgb(q.col,q.f*.6));ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.p[0],q.p[1],r,0,7);ctx.fill();
+  if(q.txt&&r>5.5){ctx.fillStyle=q.txt==='+'?'#fff':'#0e1015';ctx.font=`600 ${Math.min(14,r*1.1)|0}px "IBM Plex Sans",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.txt,q.p[0],q.p[1]+.5)}}
+function drawCore(q){
+  const ax=q.ax,A=proj(add(q.cv,mul(ax,q.h))),B=proj(add(q.cv,mul(ax,-q.h))),s=proj(q.cv)[2],m=q.r*s;
+  let mx=ax[1],my=ax[0];const ml=Math.hypot(mx,my);if(ml<1e-3){mx=1;my=0}else{mx/=ml;my/=ml}
+  const minor=Math.max(.04,Math.abs(ax[2]))*m,ang=Math.atan2(my,mx),fr=ax[2]>0?A:B,bk=ax[2]>0?B:A;
+  ctx.globalAlpha=1;ctx.fillStyle=rgb(COL.histS,q.f*.8);ctx.beginPath();ctx.ellipse(bk[0],bk[1],m,minor,ang,0,7);ctx.fill();
+  const g=ctx.createLinearGradient(fr[0]-mx*m,fr[1]-my*m,fr[0]+mx*m,fr[1]+my*m);g.addColorStop(0,rgb(COL.histS,q.f*.7));g.addColorStop(.45,rgb(COL.histS,q.f*1.08));g.addColorStop(1,rgb(COL.histS,q.f*.62));
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(A[0]+mx*m,A[1]+my*m);ctx.lineTo(B[0]+mx*m,B[1]+my*m);ctx.lineTo(B[0]-mx*m,B[1]-my*m);ctx.lineTo(A[0]-mx*m,A[1]-my*m);ctx.closePath();ctx.fill();
+  ctx.fillStyle=rgb(COL.histC,q.f);ctx.beginPath();ctx.ellipse(fr[0],fr[1],m,minor,ang,0,7);ctx.fill();
+  if(q.sel){ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc((A[0]+B[0])/2,(A[1]+B[1])/2,m*1.9,0,7);ctx.stroke();ctx.setLineDash([])}
+}
+function polyline(pts,seqs,wnm,colFn,al=1){for(let k=0;k<pts.length-1;k++)pushSeg(pts[k],pts[k+1],wnm,colFn((seqs[k]+seqs[k+1])/2),al)}
+
+const ENZ={h4k16ac:{n:'MOF (acetyltransferase)',c:COL.ac},h3k27ac:{n:'p300/CBP (acetyltransferase)',c:[38,166,154]},h3k4me3:{n:'MLL/COMPASS (methyltransferase)',c:COL.k4},h3k9me3:{n:'SUV39H1 (methyltransferase)',c:COL.k9},hdac:{n:'HDAC (deacetylase)',c:[154,164,178]},kdm:{n:'KDM (demethylase)',c:[170,150,200]},swisnf:{n:'SWI/SNF remodeler (uses ATP)',c:COL.remod}};
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const bg=ctx.createRadialGradient(W*.5,H*.45,0,W*.5,H*.5,Math.max(W,H)*.75);bg.addColorStop(0,'#0a3a57');bg.addColorStop(1,'#01141f');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  prims=[];ctx.lineCap='round';
+  const T=nuc.map((n,i)=>tails(n,i));
+  for(let i=0;i<N;i++){
+    const n=nuc[i],ws=wsOf(i),pts=[],sq=[];
+    for(let k=0;k<=28;k++){const t=k/28;pts.push(wrapPt(n,t));sq.push(ws+WRAP*t)}
+    polyline(pts,sq,1.6,dnaCol);
+    if(i<N-1){const a=ws+WRAP,b=wsOf(i+1),lp=[],ls=[];for(let k=0;k<=16;k++){const f=k/16;lp.push(linkPt(i,f));ls.push(a+(b-a)*f)}polyline(lp,ls,1.6,dnaCol)}
+    if(PROM.includes(i))pushBall(n.c,7.2,COL.prom,.1,'',-12);
+    pushCore(n,i);
+    for(const tl of T[i]){
+      for(let k=0;k<tl.pts.length-1;k++)pushSeg(tl.pts[k],tl.pts[k+1],.55,COL.tail);
+      for(const [m,t] of tl.beads){
+        const idx=t*(tl.pts.length-1),k=Math.min(tl.pts.length-2,Math.floor(idx)),p=mix(tl.pts[k],tl.pts[k+1],idx-k),d=n.d[m];
+        const mc=m==='k4'?COL.k4:m==='k9'?COL.k9:COL.ac;
+        pushBall(p,.6+.3*d,mix(COL.lys,mc,d),1,d>.5&&(m==='k16'||m==='k27')?'Ac':'+');
+      }
+    }
+    if(n.d.hp1>.05){
+      const hp=add(T[i][0].pts[4],mul(n.u,1.6));pushBall(hp,1.4*n.d.hp1,COL.hp1);
+      if(i<N-1&&nuc[i+1].d.hp1>.05){const hp2=add(T[i+1][0].pts[4],mul(nuc[i+1].u,1.6));pushSeg(hp,hp2,.8,COL.hp1,Math.min(n.d.hp1,nuc[i+1].d.hp1)*.9)}
+    }
+  }
+  const [mp,mo]=seqPos((MOTIF[0]+MOTIF[1])/2),tfP=add(mp,mul(mo,2.4));
+  if(O.th>.02)pushBall(tfP,2,COL.tf,clamp(O.th*1.2,0,1));
+  const tfiid=O.th*O.k4,tfiidP=add(tfP,[2.2,2.2,.5]);if(tfiid>.03)pushBall(tfiidP,1.6,COL.tfiid,clamp(tfiid*1.3,0,1));
+  const [gp,go]=seqPos(GENE0+12),polP=add(gp,add(mul(go,3.6),[0,1.5,0]));
+  G={mp,tfP,polP};
+  if(O.Pol>.02)pushBall(polP,3.2,COL.pol,clamp(O.Pol*1.3,0,1));
+  for(const p of parts){const al=clamp(p.life/3,0,1),pts=[];for(let k=0;k<6;k++)pts.push(add(p.pos,[k*.9,Math.sin(k*1.4+p.ph)*.5,0]));for(let k=0;k<5;k++)pushSeg(pts[k],pts[k+1],.6,COL.rna,al)}
+  if(job&&enzPos){const e=ENZ[job.a],big=job.a==='swisnf'?1.5:1;pushBall(enzPos,2.2*big,e.c);pushBall(add(enzPos,[1.8*big,1.2*big,.6]),1.5*big,e.c);pushBall(add(enzPos,[-1.5*big,1.4*big,-.4]),1.3*big,e.c)}
+  prims.sort((a,b)=>a.z-b.z);
+  for(const q of prims){if(q.k===0)drawSeg(q);else if(q.k===1)drawBall(q);else drawCore(q)}
+  ctx.globalAlpha=1;
+  /* show-me highlight */
+  if(hl){const el=performance.now()/1000-hl.t0;
+    if(el>4)hl=null;else{
+      const tg=hl.t==='promoter'?PROM.map(i=>[nuc[i].c,7.5]):hl.t==='all'?nuc.map(n=>[n.c,7]):hl.t==='site'?[[G.mp,5]]:hl.t==='tf'?[[G.tfP,4.5]]:[[G.polP,6]];
+      ctx.strokeStyle='#fff7c2';ctx.lineWidth=3;ctx.globalAlpha=clamp(1.3-el/4,0,1);
+      for(const [p,r] of tg){const s=proj(view3(p)),rr=r*s[2]*(1+.12*Math.sin(el*8));ctx.beginPath();ctx.arc(s[0],s[1],rr,0,7);ctx.stroke()}
+      ctx.globalAlpha=1}}
+  /* labels */
+  const L=[];
+  if(job&&enzPos)L.push([enzPos,ENZ[job.a].n,[0,-34],true]);
+  if(labels){
+    L.push([nuc[2].c,'Nucleosome (DNA wrapped around a histone core)',[-60,-70]]);
+    L.push([T[0][0].pts[6],'H3 tail',[-50,-30]]);
+    L.push([T[1][2].pts[5],'H4 tail',[-50,30]]);
+    L.push([linkPt(1,.5),'Linker DNA',[-10,52]]);
+    L.push([add(nuc[5].c,[0,6,0]),'Promoter region (nucleosomes 5–8)',[-20,-80]]);
+    if(O.th<=.35)L.push([mp,O.cover>.5?'TF binding site (covered by nucleosome 7)':'TF binding site (uncovered)',[10,-50]]);
+    L.push([nuc[10].c,'Gene body →',[20,-50]]);
+    if(O.th>.35)L.push([tfP,'Transcription factor on its binding site',[-60,-70]]);
+    if(tfiid>.35)L.push([tfiidP,'TFIID',[18,-24]]);
+    if(O.Pol>.35)L.push([polP,'RNA polymerase II',[22,14]]);
+    if(parts.length)L.push([parts[parts.length-1].pos,'mRNA',[24,-10]]);
+    const j=nuc.findIndex(n=>n.d.hp1>.6);if(j>=0)L.push([add(T[j][0].pts[4],mul(nuc[j].u,1.6)),'HP1',[20,24]]);
+  }
+  ctx.font='500 12px "IBM Plex Sans",sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';
+  const placed=[];
+  for(const [p,t,off,h] of L){const s=proj(view3(p));if(s[0]<-20||s[0]>W+20||s[1]<-20||s[1]>H+20)continue;
+    const tw=ctx.measureText(t).width+16,x=clamp(s[0]+off[0],6,W-tw-6);let y=clamp(s[1]+off[1],56,H-30);
+    for(let k=0;k<8&&placed.some(r=>x<r[0]+r[2]+4&&x+tw+4>r[0]&&Math.abs(y-r[1])<25);k++)y=clamp(y+(off[1]<0?-26:26),56,H-30);
+    placed.push([x,y,tw]);
+    ctx.strokeStyle='rgba(220,224,240,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(clamp(s[0],x,x+tw),y);ctx.stroke();
+    ctx.fillStyle=h?'rgba(249,216,225,.96)':'rgba(1,26,41,.9)';ctx.beginPath();ctx.roundRect(x,y-11,tw,22,6);ctx.fill();
+    ctx.fillStyle=h?'#56071d':'#efe6dd';ctx.fillText(t,x+8,y+.5)}
+}
+
+/* ---------- actions ---------- */
+const MARKS={h4k16ac:[['k16',1]],h3k27ac:[['k27',1]],h3k4me3:[['k4',1]],h3k9me3:[['k9',1]],hdac:[['k16',0],['k27',0]],kdm:[['k4',0],['k9',0]]};
+const NAMES={h4k16ac:'acetylating H4K16',h3k27ac:'acetylating H3K27',h3k4me3:'adding H3K4me3',h3k9me3:'adding H3K9me3',hdac:'removing acetyl groups',kdm:'removing methyl groups'};
+const btns=[...document.querySelectorAll('.act'),...document.querySelectorAll('[data-p]')];
+function busy(b){btns.forEach(x=>x.setAttribute('aria-disabled',b?'true':'false'))}
+function status(t){$('status').textContent=t}
+let statusTimer=0,chainTimer=0;
+function startJob(a){
+  if(job)return;
+  if(a==='swisnf'){
+    const e=remodelEff();job={a,t:0,e,start:nuc[SITE].slide};
+    const cur=entries[entries.length-1];if(cur){cur.remod=e;cur.doneT=1e9;renderObs()}
+    status(`SWI/SNF is sliding nucleosome 7 (${Math.round(e*100)}% efficiency)…`);
+  }else{
+    const targets=PROM.filter(i=>MARKS[a].some(([m,v])=>nuc[i][m]!==v));
+    if(!targets.length){status(a==='hdac'||a==='kdm'?'There is nothing to remove.':'These nucleosomes already carry that modification.');return}
+    job={a,t:0,targets,idx:0};newEntry(a);status(`${ENZ[a].n.split(' (')[0]} is ${NAMES[a]} on nucleosomes ${targets.map(i=>i+1).join(', ')}…`);
+  }
+  busy(true);job.from=add(cam.t,[-40,25,10]);enzPos=job.from;job.phase='travel';
+}
+function stepJob(dt){
+  if(!job)return;job.t+=dt;
+  const tgt=i=>add(nuc[i].c,add(mul(nuc[i].u,6),[0,3.5,0])),out=add(cam.t,[45,25,-10]);
+  if(job.a==='swisnf'){
+    const n=nuc[SITE];
+    if(job.phase==='travel'){const f=Math.min(1,job.t/.8);enzPos=mix(job.from,tgt(SITE),ease(f));if(f>=1){job.phase='act';job.t=0}}
+    else if(job.phase==='act'){const f=Math.min(1,job.t/2.2);enzPos=add(tgt(SITE),[Math.sin(time*20)*.25,0,0]);n.slide=Math.min(1,job.start+job.e*f);if(f>=1){job.phase='leave';job.t=0;job.from=enzPos}}
+    else{const f=Math.min(1,job.t/.7);enzPos=mix(job.from,out,ease(f));if(f>=1)endJob()}
+    return;
+  }
+  if(job.phase==='travel'){const i=job.targets[job.idx],f=Math.min(1,job.t/.45);enzPos=mix(job.from,tgt(i),ease(f));
+    if(f>=1){for(const [m,v] of MARKS[job.a])nuc[i][m]=v;job.phase='act';job.t=0}}
+  else if(job.phase==='act'){const i=job.targets[job.idx];enzPos=add(tgt(i),[0,Math.sin(job.t*14)*.3,0]);
+    if(job.t>.3){job.idx++;job.t=0;job.from=enzPos;job.phase=job.idx<job.targets.length?'travel':'leave'}}
+  else{const f=Math.min(1,job.t/.6);enzPos=mix(job.from,out,ease(f));if(f>=1)endJob()}
+}
+function endJob(){
+  const was=job.a;job=null;enzPos=null;busy(false);
+  if(was==='hdac'&&!h3ac())nuc[SITE].slide=0;
+  if((was==='h3k27ac'||was==='h4k16ac'||was==='kdm')&&h3ac()&&nuc[SITE].slide<.98&&remodelEff()>.1){busy(true);chainTimer=setTimeout(()=>{busy(false);if(!job)startJob('swisnf')},700);return}
+  const cur=entries[entries.length-1];if(cur)cur.doneT=time;
+  clearTimeout(statusTimer);statusTimer=setTimeout(()=>{if(!job)status(summary())},1200);
+}
+function summary(){return O.rate>10?'Gene ON: lots of mRNA':O.rate>3?'Gene partly on':O.comp>.85?'Tightly packed chromatin: gene almost off':'Chromatin opened, but the gene is still mostly off'}
+document.querySelectorAll('.act').forEach(b=>b.addEventListener('click',()=>{if(b.getAttribute('aria-disabled')!=='true')startJob(b.dataset.a)}));
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+  if(job||b.getAttribute('aria-disabled')==='true')return;const p=b.dataset.p;
+  newEntry(p);
+  nuc.forEach((n,i)=>{n.k16=n.k27=n.k4=n.k9=0;n.slide=0;
+    if(p==='silent')n.k9=1;
+    if(p==='active'&&PROM.includes(i)){n.k16=1;n.k27=1;if(i===5||i===6)n.k4=1}});
+  if(p==='active')nuc[SITE].slide=1;
+  entries[entries.length-1].doneT=time+1;
+  status(p==='silent'?'Silenced gene: HP1 bridges every nucleosome':'Active gene: promoter marks added, nucleosome 7 moved');
+});
+function resetAll(){
+  job=null;enzPos=null;hl=null;busy(false);clearTimeout(statusTimer);clearTimeout(chainTimer);
+  nuc.forEach(n=>Object.assign(n,{k16:0,k27:0,k4:0,k9:0,slide:0,d:fresh().d}));
+  R=physics();O=readout(R);nuc.forEach((n,i)=>n.open=1-R[i].pc);
+  mrna=0;hist.length=0;parts.length=0;sel=-1;cam.yaw=-.55;cam.pitch=.32;cam.zoom=1;
+  $('hint').style.display='block';entries=[];newEntry('start');status('Start: tightly packed chromatin, gene almost off');panels();
+}
+$('bReset').onclick=resetAll;$('bReset2').onclick=resetAll;
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>meterWhy(b.dataset.m));
+$('bLabels').onclick=e=>{labels=!labels;e.target.setAttribute('aria-pressed',labels);e.target.textContent=labels?'Labels on':'Labels off'};
+$('bPause').onclick=e=>{paused=!paused;e.target.setAttribute('aria-pressed',paused);e.target.textContent=paused?'Play':'Pause'};
+$('bView').onclick=()=>{cam.yaw=-.55;cam.pitch=.32;cam.zoom=1};
+
+/* tabs */
+const tabs=[$('tab-model'),$('tab-src')];
+function pick(t){tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$(x.getAttribute('aria-controls')).hidden=!on})}
+tabs.forEach((t,i)=>{t.onclick=()=>pick(t);t.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];pick(n);n.focus()}}});
+
+/* pointer */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);cam.yaw+=dx*.008;cam.pitch=clamp(cam.pitch+dy*.008,-1.3,1.3);drag.x=e.clientX;drag.y=e.clientY});
+cv.addEventListener('pointerup',e=>{if(drag&&drag.m<6){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=1e9;
+  nuc.forEach((n,i)=>{const s=proj(view3(n.c)),d=Math.hypot(s[0]-x,s[1]-y);if(d<Math.max(24,6*s[2])&&d<bd){bd=d;best=i}});select(best)}drag=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=clamp(cam.zoom*Math.exp(e.deltaY*.0012),.35,2.5)},{passive:false});
+function select(i){sel=i;$('hint').style.display=i<0?'block':'none';updateInfo()}
+function updateInfo(){
+  const el=$('info'),ci=$('cinfo');if(sel<0){el.style.display='none';ci.innerHTML='Click a nucleosome above (or in the 3D view) to see its details here.';return}
+  const n=nuc[sel],r=R[sel],mk=[n.k16&&'H4K16ac',n.k27&&'H3K27ac',n.k4&&'H3K4me3',n.k9&&'H3K9me3'].filter(Boolean);
+  el.style.display='block';
+  el.innerHTML=`<b>Nucleosome ${sel+1}</b>${sel===SITE?' (covers the TF binding site)':PROM.includes(sel)?' (promoter region)':''}<br>Tail charge: +${r.q.toFixed(0)} · Modifications: ${mk.length?mk.join(', '):'none'}${n.d.hp1>.5?' · HP1 bound':''}<br>Attraction to neighbors: ${r.Eatt.toFixed(1)} k<sub>B</sub>T<br>Packed: ${(r.pc*100).toFixed(0)}% of the time`;
+  const role=sel===SITE?'Sits on the TF binding site in the promoter.':PROM.includes(sel)?'Part of the promoter region, where enzymes add modifications.':sel>SITE?'In the gene body.':'Upstream of the promoter.';
+  ci.innerHTML=`<b>Nucleosome ${sel+1}</b> · ${role}<dl>
+  <dt>Modifications</dt><dd>${mk.length?mk.join(', '):'none'}${n.d.hp1>.5?' (HP1 bound)':''}</dd>
+  <dt>Tail charge</dt><dd>+${r.q.toFixed(0)} (starts at +36; each acetylation removes 2, one on each of the two tail copies)</dd>
+  <dt>Attraction to neighbors</dt><dd>${r.Eatt.toFixed(1)} k<sub>B</sub>T</dd>
+  <dt>Folding energy ΔG</dt><dd>${r.Eatt.toFixed(1)} + 6.0${sel===SITE&&nuc[SITE].d.slide>.01?' + '+(2*nuc[SITE].d.slide).toFixed(1)+' (slid)':''} = ${r.dG.toFixed(1)} k<sub>B</sub>T</dd>
+  <dt>Packed</dt><dd>${(r.pc*100).toFixed(0)}% of the time = 1/(1+e<sup>${r.dG.toFixed(1)}</sup>)</dd></dl>`;
+}
+
+/* ---------- side panels ---------- */
+const sp=$('spark'),sx=sp.getContext('2d');
+function drawSpark(){const w=sp.clientWidth,h=sp.clientHeight,d=Math.min(2,devicePixelRatio||1);if(sp.width!==w*d){sp.width=w*d;sp.height=h*d}
+  sx.setTransform(d,0,0,d,0,0);sx.clearRect(0,0,w,h);const css=getComputedStyle(document.body);
+  sx.strokeStyle=css.getPropertyValue('--line');sx.lineWidth=1;sx.beginPath();sx.moveTo(0,h-.5);sx.lineTo(w,h-.5);sx.stroke();
+  sx.fillStyle=css.getPropertyValue('--mut');sx.font='12px "IBM Plex Sans",sans-serif';sx.fillText('mRNA made per minute, last 2 minutes',4,12);
+  if(hist.length<2)return;sx.strokeStyle='#ff5d8f';sx.lineWidth=2;sx.beginPath();
+  hist.forEach((v,k)=>{const x=w-(hist.length-1-k)*(w/119),y=h-4-(v/20)*(h-20);k?sx.lineTo(x,y):sx.moveTo(x,y)});sx.stroke()}
+function panels(){
+  $('vComp').textContent=pct(O.comp);$('mComp').style.width=pct(O.comp,1);
+  $('vAcc').textContent=pct(O.A,O.A<.1?1:0);$('mAcc').style.width=pct(Math.max(O.A,.004),1);
+  $('vTF').textContent=pct(O.th);$('mTF').style.width=pct(O.th,1);
+  $('vPol').textContent=pct(O.Pol);$('mPol').style.width=pct(O.Pol,1);
+  $('vRate').textContent=O.rate.toFixed(1)+' per min';$('mRate').style.width=pct(O.rate/20,1);
+  $('vM').textContent=Math.floor(mrna);
+  if(!$('strip').children.length)$('strip').innerHTML=nuc.map((n,i)=>`<button class="cell" data-i="${i}" aria-label="Inspect nucleosome ${i+1}"><span>${i+1}</span><div class="ob"><i${i===SITE?' style="background:var(--prom)"':''}></i></div><span class="qv"></span><div class="mk"></div></button>`).join('');
+  [...$('strip').children].forEach((c,i)=>{const n=nuc[i],r=R[i];
+    c.classList.toggle('sel',i===sel);c.querySelector('i').style.height=Math.max(4,r.pc*100)+'%';c.querySelector('.qv').textContent='+'+r.q.toFixed(0);
+    const dots=[n.k16&&'var(--ac)',n.k27&&'var(--ac)',n.k4&&'var(--k4)',n.k9&&'var(--k9)'].filter(Boolean).map(x=>`<i class="dot" style="background:${x}"></i>`).join('');
+    const mk=c.querySelector('.mk');if(mk.dataset.d!==dots){mk.innerHTML=dots;mk.dataset.d=dots}});
+  const s=R[SITE];
+  $('eqs').innerHTML=`<h3 style="font-family:'IBM Plex Sans',sans-serif">The equations, with live values</h3>
+  <p>Screened electrostatics (Debye–Hückel): <i>U</i>(<i>r</i>) ∝ (<i>q</i><sub>1</sub><i>q</i><sub>2</sub>/<i>r</i>) e<sup>−<i>r</i>/λ<sub>D</sub></sup><br><span class="v">λ<sub>D</sub> ≈ 0.304 nm/√I = 0.79 nm at 150 mM salt, so tails must touch to attract.</span></p>
+  <p>Packing (nucleosome 7): ΔG = ${s.Eatt.toFixed(1)} + 6.0 = ${s.dG.toFixed(1)} k<sub>B</sub>T<br><span class="v">p<sub>packed</sub> = 1/(1+e<sup>ΔG</sup>) = ${pct(s.pc)}</span></p>
+  <p>Breathing: p = e<sup>−ΔG<sub>unwrap</sub></sup> = e<sup>−${O.dGu.toFixed(1)}</sup> = ${(O.pb*100).toFixed(2)}%<br><span class="v">Site still covered by nucleosome 7: ${pct(O.cover)}</span></p>
+  <p>Accessibility: A = (0.15 + 0.85·${O.localOpen.toFixed(2)}) × (${O.cover.toFixed(2)}·${O.pb.toFixed(3)} + ${(1-O.cover).toFixed(2)}) = ${O.A.toFixed(3)}</p>
+  <p>TF binding: θ = A·c/(1+A·c), c = ${O.c.toFixed(0)} → θ = ${pct(O.th)}</p>
+  <p>RNA polymerase II: P = θ × (0.3 + 0.45·${O.k4.toFixed(2)} + 0.25·${O.k27.toFixed(2)}) = ${pct(O.Pol)}</p>
+  <p>SWI/SNF efficiency (only with H3K27ac): (1 − 0.75·[H3K9me3]) × (0.4 + 0.6·openness) = ${pct(remodelEff())}</p>`;
+  updateInfo();drawSpark();tickObs();
+}
+$('strip').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)select(+c.dataset.i)});
+
+/* ---------- main loop ---------- */
+R=physics();O=readout(R);nuc.forEach((n,i)=>n.open=1-R[i].pc);
+let last=performance.now(),pT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused){
+    time+=dt;stepJob(dt);
+    for(const n of nuc){const d=n.d,k=Math.min(1,dt*4);
+      for(const m of ['k16','k27','k4','k9'])d[m]+=(n[m]-d[m])*k;
+      d.hp1+=(n.k9-d.hp1)*Math.min(1,dt*1.3);d.slide+=(n.slide-d.slide)*Math.min(1,dt*3)}
+    R=physics();O=readout(R);
+    nuc.forEach((n,i)=>{n.open+=(1-R[i].pc-n.open)*Math.min(1,dt*1.2)});
+    mrna+=O.rate*dt-mrna*dt/8;
+    histT+=dt;if(histT>1){histT=0;hist.push(O.rate);if(hist.length>120)hist.shift()}
+    if(Math.random()<O.rate*dt/2.5&&parts.length<40){const [gp,go]=seqPos(GENE0+12);parts.push({pos:add(gp,add(mul(go,3.6),[2,3,0])),vel:[1.2+Math.random(),2+Math.random()*1.5,(Math.random()-.5)*2],life:3,ph:Math.random()*6})}
+    for(let k=parts.length-1;k>=0;k--){const p=parts[k];p.life-=dt;p.pos=add(p.pos,mul(p.vel,dt*(reduce?0:1)));if(p.life<=0)parts.splice(k,1)}
+  }
+  layout();
+  let mn=1e9,mx=-1e9;nuc.forEach(n=>{mn=Math.min(mn,n.c[0]);mx=Math.max(mx,n.c[0])});
+  cam.t=mix(cam.t,[(mn+mx)/2,0,0],Math.min(1,dt*3));
+  const want=Math.max(50,(mx-mn)*.62+36)*Math.max(1,700/Math.max(W,1)*.8);cam.dist+=(want-cam.dist)*Math.min(1,dt*2);
+  render();
+  pT+=dt;if(pT>.15){pT=0;panels()}
+  requestAnimationFrame(frame);
+}
+newEntry('start');panels();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
