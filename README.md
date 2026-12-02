@@ -23,7 +23,7 @@ This is a teaching model, not a quantitative prediction. Its assumptions and lim
 
 Open `index.html` in any web browser. Nothing needs to be installed.
 
-Or visit the live version: *(add your GitHub Pages link here)*
+Or visit the live version: * https://elifsugokbayrak.github.io/chromatin-visualizer/ *
 
 ## Main sources
 
