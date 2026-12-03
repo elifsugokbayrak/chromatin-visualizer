@@ -23,7 +23,7 @@ This is a teaching model, not a quantitative prediction. Its assumptions and lim
 
 Open `index.html` in any web browser. Nothing needs to be installed.
 
-Or visit the live version: * https://elifsugokbayrak.github.io/chromatin-visualizer/ *
+Or visit the live version: https://elifsugokbayrak.github.io/chromatin-visualizer/ 
 
 ## Main sources
 
@@ -38,4 +38,4 @@ The full list, with what each source is used for, is in the 'Sources' tab of the
 
 ## Acknowledgments
 
-The simulation code was developed with AI assistance (Claude, by Anthropic). The research question, scientific content and testing are the authors' own work.
+The simulation code was developed with AI assistance (Claude, by Anthropic). The research question, scientific content and testing are the authors'(Elif Su Gökbayrak and Mila Atalay) own work.
